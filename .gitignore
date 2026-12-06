@@ -1,0 +1,27 @@
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment dan rahasia
+.env
+.env.*
+!.env.example
+
+# Build
+dist/
+**/dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Database backup pribadi
+backup/
+database/backups/
+
+# Temporary files
+.DS_Store
+
+# Foto menu yang diunggah (dibuat otomatis oleh server)
+server/uploads/

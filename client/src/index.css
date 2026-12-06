@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+/* Palet warna halaman pilih akses (60% - 30% - 10%) */
+@theme {
+  --color-crema: #eee2cb;
+  --color-abeto: #1b4532;
+  --color-tomate: #ee4129;
+  --color-susu: #faf6ea;
+  --font-chancery: "Fondamento", cursive;
+  --font-poppins: "Poppins", system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    --bg-terracotta: #a3431b;
+    --bg-terracotta-dark: #853413;
+    --bg-sage: #7f9995;
+    --bg-moss: #5f9227;
+    --surface-cream: #faf8f4;
+    --surface-butter: #f6f2d4;
+    --surface-lavender: #cbbce6;
+    --accent-yellow: #f5e74b;
+    --ink-black: #141414;
+    --ink-muted: #5a554e;
+  }
+
+  body {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    background-color: var(--color-crema, #eee2cb);
+    color: var(--ink-black);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-brand {
+  font-family: "Kaushan Script", cursive;
+}
+
+.font-mono-tabular {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gaya kartu & tombol utama (dipakai di banyak halaman) */
+.hiroo-card {
+  background-color: var(--color-susu, #faf6ea);
+  border: 1px solid rgb(27 69 50 / 0.12);
+  border-radius: 22px;
+  box-shadow: 0 12px 24px -14px rgb(13 35 25 / 0.35);
+}
+
+.hiroo-btn-dark {
+  background: linear-gradient(135deg, #2f6b50, #1b4532 55%, #0d2319);
+  color: #eee2cb;
+  border: 0;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), filter 150ms ease;
+}
+
+.hiroo-btn-dark:hover:not(:disabled) {
+  filter: brightness(1.2);
+  transform: translateY(-1px);
+}
+
+.hiroo-btn-dark:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 28s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+}
+
+/* Animasi halaman pilih akses & login */
+/* Muncul dari bawah saat halaman dibuka */
+.anim-naik {
+  animation: naik 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.anim-tunda-1 { animation-delay: 150ms; }
+.anim-tunda-2 { animation-delay: 300ms; }
+
+/* Kopi mengalir ke cangkir */
+.anim-kopi {
+  stroke-dasharray: 14 4;
+  animation: alir 600ms linear infinite;
+}
+
+/* Uap naik lalu menghilang */
+.anim-uap {
+  opacity: 0;
+  animation: uap 2.6s ease-in-out infinite;
+}
+
+/* Jarum manometer bergetar */
+.anim-jarum {
+  transform-origin: 230px 143px;
+  animation: jarum 3s ease-in-out infinite;
+}
+
+/* Titik penghubung berkedip pelan */
+.anim-titik {
+  animation: titik 2s ease-in-out infinite;
+}
+
+@keyframes naik {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes alir {
+  to { stroke-dashoffset: -18; }
+}
+@keyframes uap {
+  0% { opacity: 0; transform: translateY(8px); }
+  40% { opacity: 0.55; }
+  100% { opacity: 0; transform: translateY(-22px); }
+}
+@keyframes jarum {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(14deg); }
+  60% { transform: rotate(-8deg); }
+}
+@keyframes titik {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+/* Matikan animasi bagi pengguna yang mengurangi gerakan */
+@media (prefers-reduced-motion: reduce) {
+  .anim-naik, .anim-kopi, .anim-uap, .anim-jarum, .anim-titik {
+    animation: none;
+  }
+}
+
+/* Clean Print Styles for Receipt (Struk) and Financial Report (Laporan) */
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-receipt-container {
+    width: 100% !important;
+    max-width: 80mm !important;
+    margin: 0 auto !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .print-report-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+}
