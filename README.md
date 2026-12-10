@@ -1,139 +1,157 @@
 # Tongkrongan Hiroo POS
 
-Aplikasi kasir (Point of Sale) untuk kafe **Tongkrongan Hiroo**: kasir, pesanan aktif, riwayat, reservasi, tutup kasir (shift), serta laporan dan pengelolaan menu dan akun untuk owner.
+Aplikasi Point of Sale untuk kafe Tongkrongan Hiroo, dengan pengelolaan kasir, pesanan, reservasi, shift, menu, akun, laporan analitik dan Asisten AI.
 
-Proyek ini memisahkan **frontend** dan **backend** yang berkomunikasi lewat REST API.
+## Teknologi dan arsitektur
 
-| Bagian | Teknologi |
-| --- | --- |
-| Frontend (`client`) | React 19, TypeScript, Vite, Tailwind CSS 4, Axios |
-| Backend (`server`) | Node.js (ES Modules), Express 4, MySQL (`mysql2`), Joi |
-| Autentikasi | JWT di cookie `httpOnly`, kata sandi di-hash dengan bcrypt |
-| Database | MySQL / MariaDB |
+| Bagian | Teknologi | Port lokal |
+| --- | --- | --- |
+| FS Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, Axios | 3000 |
+| FS Backend | Node.js, Express 4, mysql2, Joi, JWT dan bcrypt | 4000 |
+| DS | Python, FastAPI, Pandas, analitik penjualan | 8000 |
+| AE | Python, FastAPI, Machine Learning, Google Gemini | 8001 |
+| Database | MySQL / MariaDB | 3306 |
 
----
+Frontend mengakses REST API FS. Backend mengakses database, DS dan AE. AE juga menggunakan DS sebagai sumber analitik. Kunci layanan disimpan di server, bukan frontend.
 
-## Struktur Folder
+## Struktur folder
 
-```
-tongkrongan-hiroo-pos/
-├── client/                  # Frontend (React + Vite)
+```text
+tongkrongan-hiroo-pos-main-capstone/
+├── AE_CAPSTONE/
+│   ├── ae_api/
+│   ├── models/
+│   ├── training/
+│   └── README.md
+├── DS_CAPSTONE/
+│   ├── ds_api/
+│   ├── data/
+│   ├── notebooks/
+│   ├── outputs/
 │   ├── src/
-│   │   ├── components/      # Layar dan komponen UI
-│   │   ├── store/           # State aplikasi (posStore)
-│   │   ├── lib/api.ts       # Klien Axios + fungsi pemanggil API
-│   │   └── types/           # Tipe TypeScript
-│   └── .env.example
-├── server/                  # Backend (Express)
-│   ├── src/
-│   │   ├── config/          # Koneksi database dan env
-│   │   ├── middleware/      # auth (JWT + peran), validate (Joi)
-│   │   ├── routes/          # auth, users, menus, shifts, orders, reservations, ai
-│   │   ├── validators/      # Skema Joi
-│   │   ├── services/        # Google Sheets (opsional), aiService (penghubung layanan AI)
-│   │   ├── utils/           # response (ok/fail), images
-│   │   ├── app.js
-│   │   └── server.js
-│   ├── scripts/             # seed.js, reset-transactions.js, migrate-menu-images.js
-│   ├── uploads/             # Foto menu (tidak di-commit)
-│   └── .env.example
-├── database/
-│   ├── schema.sql           # Struktur tabel
-│   ├── seed.sql             # Menu dan peran awal
-│   └── migration_orders.sql # Migrasi untuk database lama
-└── docs/
-    └── AI_API.md            # Kontrak API untuk tim AI
+│   └── README.md
+├── FS_CAPSTONE/
+│   ├── client/
+│   ├── server/
+│   ├── database/
+│   └── docs/
+├── .gitignore
+├── DATA_MENU_HIROO.md
+├── PRD_AE.md
+├── SRS.md
+└── README.md
 ```
-
----
 
 ## Prasyarat
 
-- Node.js 20 atau lebih baru
-- MySQL atau MariaDB yang sedang berjalan (misalnya lewat XAMPP)
+- Git, Node.js 22 (lingkungan yang telah diuji), npm dan Python 3.12.
+- MySQL/MariaDB berjalan pada port yang dikonfigurasi.
+- Database dengan skema pada `FS_CAPSTONE/database/schema.sql`.
+- Akun database aplikasi dengan izin baca/tulis yang diperlukan dan akun DS dengan izin SELECT.
+- API key Gemini untuk fitur generatif.
 
----
+## Cara menjalankan (lokal, Windows PowerShell)
 
-## Cara Menjalankan (Lokal)
+Clone repository utama, lalu buka folder root di VS Code.
 
-### 1. Backend
-
-```bash
-cd server
-npm install
-cp .env.example .env        # Windows PowerShell: copy .env.example .env
+```powershell
+git clone https://github.com/karirahpuspa/tongkrongan-hiroo-pos-main-capstone.git
+cd tongkrongan-hiroo-pos-main-capstone
 ```
 
-Edit `server/.env`:
+### Persiapan database dan environment
 
-```dotenv
-PORT=4000
-CORS_ORIGIN=http://localhost:3000
-NODE_ENV=development
-JWT_SECRET=<string acak minimal 32 karakter>
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=
-DB_NAME=tongkrongan_hiroo_pos
-SEED_OWNER_PASSWORD=owner123
-SEED_CASHIER_PASSWORD=kasir123
+Gunakan database yang sudah tersedia atau siapkan database baru secara terpisah mengikuti skema dan dokumentasi. Jangan menjalankan seed pada database berisi data yang ingin dipertahankan.
 
-# Opsional: layanan Asisten AI (kosongkan jika belum ada)
-AI_SERVICE_URL=
-AI_SERVICE_KEY=
-```
+Buat `.env` dari `.env.example` hanya jika `.env` belum ada. Isi kredensial masing-masing secara lokal. Jangan menyalin kredensial ke Git.
 
-Buat `JWT_SECRET` dengan:
+- FS Backend: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET`, `CORS_ORIGIN`.
+- FS Frontend: `VITE_API_URL=http://localhost:4000` (tanpa `/api/v1`).
+- DS: `DS_DATA_SOURCE=demo_db` untuk pengujian database demo, `DB_ENGINE=mysql`, konfigurasi database dan `DS_API_KEY`.
+- AE: `AE_RUNTIME_MODE=demo_db`, `AE_API_KEY`, `DS_API_URL=http://127.0.0.1:8000`, `DS_API_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TIMEOUT_SEC`.
+- FS Backend: `AI_SERVICE_URL=http://127.0.0.1:8001`, `AI_SERVICE_KEY` sama dengan `AE_API_KEY`; `DS_API_URL=http://127.0.0.1:8000`, `DS_API_KEY` sama dengan DS.
+- Gunakan database yang sama untuk FS dan DS pada pengujian integrasi. Mode demo tidak boleh dianggap sebagai data penjualan produksi.
 
-```bash
+Buat JWT secret unik menggunakan:
+
+```powershell
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Siapkan database, lalu jalankan server:
+### Terminal 1 — Data Science
 
-```bash
-npm run seed    # PERINGATAN: menghapus dan membuat ulang seluruh database
-npm run dev     # http://localhost:4000
+Dari root repository:
+
+```powershell
+cd DS_CAPSTONE
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m uvicorn ds_api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Saat berhasil, terminal menampilkan `Koneksi MySQL berhasil.` dan `Server Hiroo POS berjalan di http://localhost:4000`.
+Lihat [README DS](DS_CAPSTONE/README.md) untuk pilihan sumber data dan dependensi. Jika lingkungan baru tidak memiliki data zona waktu, pasang `tzdata`.
 
-### 2. Frontend
+### Terminal 2 — AI Engineering
 
-```bash
-cd client
-npm install
-cp .env.example .env
+Dari root repository:
+
+```powershell
+cd AE_CAPSTONE
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-ml.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m uvicorn ae_api.main:app --host 127.0.0.1 --port 8001 --reload
 ```
 
-Isi `client/.env`:
+Lihat [README AE](AE_CAPSTONE/README.md) untuk konfigurasi model, dependensi, dan Gemini. Jika diperlukan, pasang `tzdata` pada lingkungan Windows.
 
-```dotenv
-VITE_API_URL=http://localhost:4000
+### Terminal 3 — Full Stack Backend
+
+Dari root repository:
+
+```powershell
+cd FS_CAPSTONE/server
+npm ci
+npm run dev
 ```
 
-> Isi dengan alamat server **tanpa** `/api`. Awalan `/api/v1` ditambahkan otomatis oleh `src/lib/api.ts`.
+### Terminal 4 — Full Stack Frontend
 
-```bash
-npm run dev     # buka alamat yang tampil di terminal (umumnya http://localhost:3000)
+Dari root repository:
+
+```powershell
+cd FS_CAPSTONE/client
+npm ci
+npm run dev
 ```
 
-### 3. Cek cepat
+Buka http://localhost:3000. Untuk instalasi yang sudah selesai, tidak perlu mengulang pembuatan virtual environment atau instalasi dependensi setiap kali menjalankan server.
 
-Buka `http://localhost:4000/api/v1/health`. Hasil yang benar:
+### Cek cepat
 
-```json
-{ "success": true, "data": { "server": "ok", "database": "ok" } }
+- FS: `http://localhost:4000/api/v1/health`
+- AE: `http://127.0.0.1:8001/health`
+- DS: `http://127.0.0.1:8000/openapi.json` untuk memeriksa layanan dan daftar endpoint.
+- Uji login, transaksi, reservasi, shift, laporan DS dan Asisten AI.
+
+## Akun awal (seed)
+
+`npm run seed` bersifat destruktif: menghapus dan membuat ulang database beserta data awal. Hanya gunakan pada database pengembangan baru yang memang boleh dihapus, setelah memeriksa nama database dan membuat backup. Kata sandi akun awal dikonfigurasi melalui `SEED_OWNER_PASSWORD` dan `SEED_CASHIER_PASSWORD`. Gunakan kata sandi unik dan kuat. Untuk database yang sudah memiliki akun, gunakan akun yang tersedia tanpa seed ulang.
+
+## Build dan deployment
+
+Dari `FS_CAPSTONE/client`:
+
+```powershell
+npx --no-install tsc --noEmit
+npm run build
 ```
 
----
+Output Vite berada di `FS_CAPSTONE/client/dist`. Dari `FS_CAPSTONE/server`, gunakan `npm start` untuk menjalankan backend tanpa nodemon.
 
-## Akun Awal (Seed)
-
-`npm run seed` membuat akun owner dan kasir awal. Kata sandinya diambil dari `SEED_OWNER_PASSWORD` dan `SEED_CASHIER_PASSWORD` di `.env` (bawaan: `owner123` dan `kasir123`). Daftar akun lengkap ada di `server/scripts/seed.js`.
-
-> Akun dan kata sandi bawaan ini hanya untuk pengembangan lokal. Seed otomatis dinonaktifkan saat `NODE_ENV=production`.
+Deployment membutuhkan database persisten, konfigurasi URL layanan dan environment production, HTTPS, pengaturan cookie/CORS yang sesuai, serta penyimpanan foto menu yang persisten. Jangan gunakan URL localhost laptop untuk komunikasi antar layanan yang di-host terpisah. Jangan gunakan data demo, akun bawaan, atau kredensial yang pernah terekspos untuk operasional Owner.
 
 ---
 
@@ -197,7 +215,7 @@ Login mengirim cookie `httpOnly` berisi JWT. Klien harus mengirim cookie itu pad
 | PATCH | `/menus/:id/availability` | owner, cashier | Tandai tersedia atau habis |
 | PATCH | `/menus/:id/active` | owner | Aktifkan atau nonaktifkan menu |
 
-Foto menu dikirim sebagai data URL (maks. 2 MB, divalidasi isi filenya), lalu disimpan sebagai file di `server/uploads/menus` dan diakses lewat `/uploads/...`.
+Foto menu dikirim sebagai data URL (maks. 2 MB, divalidasi isi filenya), lalu disimpan sebagai file di `FS_CAPSTONE/server/uploads/menus` dan diakses lewat `/uploads/...`.
 
 ### Pesanan
 
@@ -250,7 +268,17 @@ Foto menu dikirim sebagai data URL (maks. 2 MB, divalidasi isi filenya), lalu di
 | GET | `/ai/status` | Status koneksi: `stub` (belum tersambung) atau `service` (tersambung ke layanan AI) |
 | POST | `/ai/chat` | Kirim pertanyaan (`message`, `history`) dan terima jawaban (`reply`) |
 
-Backend meneruskan pertanyaan ke layanan AI di alamat `AI_SERVICE_URL`. Selama alamat itu kosong, server membalas teks contoh. Format permintaan dan balasan layanan AI ada di [`docs/AI_API.md`](docs/AI_API.md).
+Backend meneruskan pertanyaan ke layanan AI di alamat `AI_SERVICE_URL`. Selama alamat itu kosong, server membalas teks contoh. Format permintaan dan balasan layanan AI ada di [`FS_CAPSTONE/docs/AI_API.md`](FS_CAPSTONE/docs/AI_API.md).
+
+### Analitik Data Science (khusus owner)
+
+| Method | Endpoint | Fungsi |
+| --- | --- | --- |
+| GET | `/analytics/dashboard` | Ringkasan KPI, penjualan, menu, pembayaran dan reservasi |
+
+Gunakan parameter `start_date` dan `end_date` dalam format `YYYY-MM-DD`.
+Backend meneruskan permintaan ke DS melalui `DS_API_URL` dan header `x-service-key`.
+Lihat [dokumentasi DS](DS_CAPSTONE/README.md) untuk kontrak layanan internal.
 
 ### Contoh permintaan
 
@@ -260,7 +288,7 @@ Login:
 POST /api/v1/auth/login
 Content-Type: application/json
 
-{ "username": "siti", "password": "kasir123" }
+{ "username": "siti", "password": "<password-akun>" }
 ```
 
 Buat pesanan:
@@ -282,7 +310,7 @@ Content-Type: application/json
 
 ## Validasi Data (Joi)
 
-Setiap permintaan (body, query, dan parameter `:id`) divalidasi sebelum diproses. Skemanya ada di `server/src/validators/schemas.js`, dijalankan oleh `server/src/middleware/validate.js`. Jika tidak valid, server membalas **400** dengan pesan Bahasa Indonesia, misalnya:
+Setiap permintaan (body, query, dan parameter `:id`) divalidasi sebelum diproses. Skemanya ada di `FS_CAPSTONE/server/src/validators/schemas.js`, dijalankan oleh `FS_CAPSTONE/server/src/middleware/validate.js`. Jika tidak valid, server membalas **400** dengan pesan Bahasa Indonesia, misalnya:
 
 ```json
 { "success": false, "message": "Harga menu harus berupa angka." }
@@ -294,7 +322,7 @@ Contoh aturan: harga menu harus lebih dari 0, makan di tempat wajib nomor meja, 
 
 ## Model Data
 
-Tabel utama (lihat `database/schema.sql`):
+Tabel utama (lihat `FS_CAPSTONE/database/schema.sql`):
 
 `roles`, `users`, `menus`, `shifts`, `orders`, `order_items`, `payments`, `reservations`, `reservation_items`, `reservation_transactions`, `reservation_status_history`.
 
@@ -304,7 +332,7 @@ Perhitungan kas shift: **kas yang seharusnya = modal awal + tunai dari pesanan +
 
 ## Perintah yang Tersedia
 
-Backend (`server`):
+Backend (`FS_CAPSTONE/server`):
 
 | Perintah | Fungsi |
 | --- | --- |
@@ -312,7 +340,6 @@ Backend (`server`):
 | `npm start` | Jalankan server tanpa nodemon |
 | `npm run seed` | **Hapus dan buat ulang** database beserta data awal |
 | `npm run reset:transactions` | Kosongkan **riwayat transaksi saja** (pesanan, reservasi, shift). Akun dan menu tetap. Meminta konfirmasi nama database |
-| `npm run migrate:images` | Pindahkan foto menu lama (base64) menjadi file |
 | `npm run check` | Cek sintaks `server.js` |
 
 ---
