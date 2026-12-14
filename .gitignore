@@ -1,7 +1,13 @@
-
-# Dependencies
+# Node.js dependencies
 node_modules/
-**/node_modules/
+
+# Python environments and cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
 
 # Environment dan rahasia
 .env
@@ -10,7 +16,7 @@ node_modules/
 
 # Build
 dist/
-**/dist/
+build/
 
 # Logs
 *.log
@@ -18,10 +24,16 @@ npm-debug.log*
 
 # Database backup pribadi
 backup/
-database/backups/
+backups/
+*.bak
 
 # Temporary files
 .DS_Store
+Thumbs.db
 
-# Foto menu yang diunggah (dibuat otomatis oleh server)
+# Foto menu yang diunggah
 server/uploads/
+FS_CAPSTONE/server/uploads/
+
+# AI Engineering playground
+hiroo_ae_playground/
