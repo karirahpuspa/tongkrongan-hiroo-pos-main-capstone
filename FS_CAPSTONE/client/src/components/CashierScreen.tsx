@@ -1059,7 +1059,7 @@ export const CashierScreen: React.FC<CashierScreenProps> = ({
       </div>
 
       {/* Mobile / Portrait Tablet Sticky Floating Cart Trigger (<= 15% mobile height) */}
-      <div className="lg:hidden fixed bottom-3 inset-x-3 z-40">
+      <div className="lg:hidden fixed bottom-3 inset-x-3 z-[45]">
         <button
           type="button"
           onClick={() => setMobileCartOpen(true)}
