@@ -164,20 +164,20 @@ const PosAppShell: React.FC = () => {
 
       {/* FOOTER UTAMA */}
 
-      <footer className="no-print mt-auto fixed bottom-0 left-0 right-0 z-40 bg-abeto px-4 py-4 text-xs text-crema">
+      <footer className="no-print mt-auto fixed bottom-0 left-0 right-0 z-40 bg-abeto px-3 py-1.5 text-xs text-crema lg:px-4 lg:py-4">
 
-        <div className="mx-auto max-w-[1400px] flex flex-wrap items-center justify-between gap-2">
+        <div className="mx-auto max-w-[1400px] flex flex-wrap items-center justify-center gap-2 lg:justify-between">
 
           <div className="flex items-center gap-2">
 
-            <span className="font-chancery italic text-xl">
+            <span className="font-chancery italic text-sm leading-tight lg:text-xl lg:leading-normal">
               tongkrongan{' '}
               <span className="text-tomate">
                 Hiroo
               </span>
             </span>
 
-            <span className="text-crema/60">
+            <span className="hidden text-crema/60 lg:inline">
               ·
             </span>
 
