@@ -215,7 +215,7 @@ export const ReservationFormModal: React.FC<Props> = ({ open, onClose, onSaved }
                   </p>
                 </div>
               )}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 min-[340px]:grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-3">
                 {filteredMenus.map((menu) => {
                   const q = qty[menu.id] ?? 0;
                   const unavailable = !menu.is_available;
@@ -252,10 +252,10 @@ export const ReservationFormModal: React.FC<Props> = ({ open, onClose, onSaved }
                           ) : null}
                         </div>
                         <div className="mt-3">
-                          <h3 className="text-sm font-extrabold leading-snug text-abeto">
+                          <h3 className="text-xs sm:text-sm font-extrabold leading-snug text-abeto">
                             {menu.name}
                           </h3>
-                          <p className="mt-0.5 font-mono-tabular text-base font-extrabold text-tomate">
+                          <p className="mt-0.5 font-mono-tabular text-sm sm:text-base font-extrabold text-tomate">
                             {formatRupiah(Number(menu.price))}
                           </p>
                           {menu.serving_label && (
@@ -277,7 +277,7 @@ export const ReservationFormModal: React.FC<Props> = ({ open, onClose, onSaved }
                             {unavailable ? 'Habis' : '+ Tambah'}
                           </button>
                         ) : (
-                          <div className="flex items-center justify-between gap-2">
+                          <div className="flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2">
                             <div className="inline-flex items-center rounded-full border border-abeto/25 bg-white px-1 py-0.5">
                               <button
                                 type="button"
