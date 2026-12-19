@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { reservationApi } from '../lib/api';
 import type { ReservationTransactionRow } from '../types/pos';
@@ -14,27 +14,58 @@ export function useReservationTransactions(from?: string, to?: string) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const reload = useCallback(async () => {
-    setLoading(true);
-    const res = await reservationApi.transactions({ from, to });
-    if (res.success && res.data) {
-      setRows(res.data);
-      setError(null);
-    } else {
-      setError(res.message || 'Gagal memuat transaksi reservasi.');
+  const requestId = useRef(0);
+  const inFlight = useRef(false);
+
+  const reload = useCallback(async (showLoading = true) => {
+    // Jangan mulai refresh latar belakang jika permintaan masih berjalan.
+    if (!showLoading && inFlight.current) return;
+
+    const id = ++requestId.current;
+    inFlight.current = true;
+
+    // Loading penuh hanya saat muat awal, ganti filter, atau refresh manual.
+    if (showLoading) setLoading(true);
+
+    try {
+      const res = await reservationApi.transactions({ from, to });
+      if (id !== requestId.current) return;
+
+      if (res.success && res.data) {
+        setRows(res.data);
+        setError(null);
+      } else {
+        setError(res.message || 'Gagal memuat transaksi reservasi.');
+      }
+    } catch {
+      if (id === requestId.current) {
+        setError('Gagal memuat transaksi reservasi.');
+      }
+    } finally {
+      if (id === requestId.current) {
+        inFlight.current = false;
+        setLoading(false);
+      }
     }
-    setLoading(false);
   }, [from, to]);
 
   useEffect(() => {
     void reload();
-    // Segarkan berkala + saat tab kembali aktif, sama seperti data pesanan.
-    const timer = window.setInterval(() => void reload(), 20000);
-    const onFocus = () => void reload();
-    window.addEventListener('focus', onFocus);
+
+    // Refresh berkala tanpa mengaktifkan loading yang melepas dashboard.
+    const refreshInBackground = () => {
+      if (!document.hidden) void reload(false);
+    };
+
+    const timer = window.setInterval(refreshInBackground, 20000);
+    window.addEventListener('focus', refreshInBackground);
+
     return () => {
+      // Abaikan respons dari filter lama atau komponen yang sudah dilepas.
+      requestId.current += 1;
+      inFlight.current = false;
       window.clearInterval(timer);
-      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('focus', refreshInBackground);
     };
   }, [reload]);
 
