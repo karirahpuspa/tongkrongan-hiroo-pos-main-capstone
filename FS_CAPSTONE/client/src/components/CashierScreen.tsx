@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   Check,
   Minus,
   Plus,
   Search,
   ShoppingBag,
+  ShoppingCart,
   SlidersHorizontal,
   Trash2,
   X,
@@ -830,10 +832,10 @@ export const CashierScreen: React.FC<CashierScreenProps> = ({
   );
 
   return (
-    <div className="mx-auto max-w-[1400px] px-3 sm:px-6 pb-24 lg:pb-8">
+    <div className="mx-auto w-full min-w-0 max-w-[1400px] px-3 sm:px-6 pb-24 lg:pb-8">
       {/* Shift Info Banner (Clean operational context without fake API telemetry) */}
       <div className="mb-4 rounded-2xl bg-linear-to-br from-[#2f6b50] via-abeto to-[#0d2319] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-crema shadow-lg shadow-abeto/20">
-        <div className="flex items-center gap-2 font-mono-tabular">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 font-mono-tabular">
           <span>SHIFT AKTIF: {activeShift.shift_code}</span>
           <span>·</span>
           <span>KASIR: {activeShift.cashier_name.toUpperCase()}</span>
@@ -876,7 +878,7 @@ export const CashierScreen: React.FC<CashierScreenProps> = ({
       {/* Main Responsive 2-Column Split: Menu Grid (Left) + Cart Panel (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Menu Catalog Section */}
-        <section className="lg:col-span-8 space-y-4">
+        <section className="min-w-0 lg:col-span-8 space-y-4">
           {/* Search Bar + Stock Mode Toggle */}
           <div className="flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1">
@@ -947,6 +949,7 @@ export const CashierScreen: React.FC<CashierScreenProps> = ({
             <div className="grid grid-cols-1 min-[340px]:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-4">
               {filteredMenus.map((menu) => {
                 const qty = getCardQty(menu.id);
+                const selectedQty = cartItems.find((item) => item.menu_id === menu.id)?.quantity ?? 0;
                 const unavailable = !menu.is_available;
 
                 return (
@@ -957,7 +960,7 @@ export const CashierScreen: React.FC<CashierScreenProps> = ({
                     }`}
                   >
                     <div>
-                      <div className="relative rounded-2xl border border-abeto/25 overflow-hidden aspect-[4/3]">
+                      <div className="relative rounded-xl lg:rounded-2xl border border-abeto/25 overflow-hidden aspect-[16/10] lg:aspect-[4/3]">
                         <MenuArtwork menu={menu} className="w-full h-full" />
 
                         <div className="absolute left-2.5 bottom-2.5 rounded-full bg-white/95 border border-abeto/25 px-2.5 py-0.5 font-mono-tabular text-[10px] font-bold text-abeto">
@@ -969,13 +972,18 @@ export const CashierScreen: React.FC<CashierScreenProps> = ({
                             Habis
                           </div>
                         ) : menu.badge_text ? (
-                          <div className="absolute right-2.5 top-2.5 rounded-full bg-tomate px-2.5 py-0.5 font-mono-tabular text-[10px] font-bold text-white shadow">
+                          <div className={`absolute right-2.5 top-2.5 rounded-full bg-tomate px-2.5 py-0.5 font-mono-tabular text-[10px] font-bold text-white shadow ${selectedQty > 0 && !availabilityMode ? 'hidden lg:block' : ''}`}>
                             {menu.badge_text}
                           </div>
                         ) : null}
+                        {!unavailable && !availabilityMode && selectedQty > 0 && (
+                          <div className="absolute right-2 top-2 rounded-full bg-abeto px-2 py-0.5 font-mono-tabular text-[10px] font-bold text-crema shadow lg:hidden">
+                            Dipilih ×{selectedQty}
+                          </div>
+                        )}
                       </div>
 
-                      <div className="mt-3">
+                      <div className="mt-2 lg:mt-3">
                         <h3 className="text-xs sm:text-sm font-extrabold text-abeto leading-snug">
                           {menu.name}
                         </h3>
@@ -988,7 +996,7 @@ export const CashierScreen: React.FC<CashierScreenProps> = ({
                       </div>
                     </div>
 
-                    <div className="mt-3 pt-2.5 border-t border-abeto/10">
+                    <div className="mt-2 lg:mt-3 pt-1.5 lg:pt-2.5 border-t border-abeto/10">
                       {availabilityMode ? (
                         <button
                           type="button"
@@ -1007,7 +1015,46 @@ export const CashierScreen: React.FC<CashierScreenProps> = ({
                             : 'Status: Habis (Klik jika Tersedia)'}
                         </button>
                       ) : (
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 sm:gap-2">
+                        <>
+                          <div className="lg:hidden">
+                            {selectedQty === 0 ? (
+                              <button
+                                type="button"
+                                disabled={unavailable}
+                                onClick={() => addToCart(menu.id, 1)}
+                                className="hiroo-btn-dark w-full rounded-full px-3 py-2 text-xs font-bold cursor-pointer disabled:opacity-40"
+                              >
+                                {unavailable ? 'Habis' : '+ Tambah'}
+                              </button>
+                            ) : (
+                              <div className="flex flex-col items-center gap-1">
+                                <div className="inline-flex items-center rounded-full border border-abeto/25 bg-white px-1 py-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => updateCartQty(menu.id, -1)}
+                                    aria-label={`Kurangi ${menu.name}`}
+                                    className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-zinc-100 cursor-pointer"
+                                  >
+                                    <Minus className="h-3 w-3" />
+                                  </button>
+                                  <span className="w-6 text-center font-mono-tabular text-xs font-bold">{selectedQty}</span>
+                                  <button
+                                    type="button"
+                                    disabled={unavailable}
+                                    onClick={() => updateCartQty(menu.id, 1)}
+                                    aria-label={`Tambah ${menu.name}`}
+                                    className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-zinc-100 disabled:opacity-40 cursor-pointer"
+                                  >
+                                    <Plus className="h-3 w-3" />
+                                  </button>
+                                </div>
+                                <span className="font-mono-tabular text-xs font-bold text-abeto">
+                                  {formatRupiah(menu.price * selectedQty)}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        <div className="hidden lg:flex items-center gap-2">
                           <div className="inline-flex self-center items-center rounded-full border border-abeto/25 bg-white px-1 py-0.5">
                             <button
                               type="button"
@@ -1041,6 +1088,7 @@ export const CashierScreen: React.FC<CashierScreenProps> = ({
                             {unavailable ? 'Habis' : '+ Tambah'}
                           </button>
                         </div>
+                        </>
                       )}
                     </div>
                   </article>
@@ -1059,22 +1107,27 @@ export const CashierScreen: React.FC<CashierScreenProps> = ({
       </div>
 
       {/* Mobile / Portrait Tablet Sticky Floating Cart Trigger (<= 15% mobile height) */}
-      <div className="lg:hidden fixed bottom-3 inset-x-3 z-[45]">
+      <div className="lg:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-3 z-[45]">
         <button
           type="button"
           onClick={() => setMobileCartOpen(true)}
-          className="w-full rounded-full border border-abeto/25 bg-abeto text-crema px-5 py-3.5 shadow-lg flex items-center justify-between text-xs sm:text-sm font-bold cursor-pointer"
+          aria-label={`Buka keranjang, ${totalItemCount} item, ${formatRupiah(cartTotal)}`}
+          className="flex w-full min-w-0 items-center gap-2 rounded-full border border-[#f1e6cf]/70 bg-linear-to-br from-[#2f6b50] via-abeto to-[#0d2319] px-2.5 py-2 text-crema shadow-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tomate"
         >
-          <span className="inline-flex items-center gap-2">
-            <ShoppingBag className="w-4 h-4 text-[#ff8a73]" />
-            <span>
-              {editingOrder
-                ? `Ubah ${editingOrder.order_number}`
-                : `Keranjang (${totalItemCount} item)`}
-            </span>
+          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10">
+            <ShoppingCart className="h-5 w-5" aria-hidden="true" />
+            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-tomate px-1 text-[10px] font-extrabold leading-none text-white">{totalItemCount > 99 ? '99+' : totalItemCount}</span>
           </span>
-          <span className="font-mono-tabular text-[#ff8a73]">
-            {formatRupiah(cartTotal)} · Bayar →
+          <span className="min-w-0 flex-1 text-left">
+            {editingOrder && (
+              <span className="block truncate text-[10px] font-semibold text-crema/80">
+                {editingOrder.order_number}
+              </span>
+            )}
+            <span className="block font-mono-tabular text-[13px] min-[380px]:text-sm font-extrabold leading-tight">{formatRupiah(cartTotal)}</span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-crema px-3 py-2.5 text-xs font-extrabold text-abeto">
+            {editingOrder ? 'Ubah' : 'Bayar'} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
         </button>
       </div>
@@ -1087,7 +1140,7 @@ export const CashierScreen: React.FC<CashierScreenProps> = ({
           aria-modal="true"
           aria-label="Keranjang Pesanan"
         >
-          <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto bg-susu border-t-[1.5px] sm:border border-abeto/25 rounded-t-[24px] sm:rounded-[24px] p-5">
+          <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-susu border-t-[1.5px] sm:border border-abeto/25 rounded-t-[24px] sm:rounded-[24px] p-5">
             <div className="flex items-center justify-between mb-2">
               <span className="font-mono-tabular text-xs font-bold uppercase text-abeto/70">
                 Detail Keranjang & Pembayaran

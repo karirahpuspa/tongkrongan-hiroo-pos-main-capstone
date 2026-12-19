@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Minus, Plus, Search, ShoppingBag, Trash2, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ArrowLeft, ArrowRight, Minus, Plus, Search, ShoppingBag, ShoppingCart, Trash2, X } from 'lucide-react';
 import { menuApi, reservationApi, type ApiMenu } from '../lib/api';
 import type { Reservation, ServiceType } from '../types/pos';
 import { formatRupiah } from '../utils/format';
@@ -137,19 +138,19 @@ export const ReservationFormModal: React.FC<Props> = ({ open, onClose, onSaved }
 
   const backdated = date < dateStr();
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-2 sm:p-5"
+      className="fixed inset-x-0 top-0 z-[60] h-[100dvh] flex items-center justify-center bg-black/60 p-2 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label="Formulir Reservasi"
     >
       <form
         onSubmit={submit}
-        className="flex h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl bg-crema shadow-2xl"
+        className="flex h-full max-h-full min-h-0 min-w-0 w-full max-w-6xl flex-col sm:h-[94dvh] overflow-hidden rounded-3xl bg-crema shadow-2xl"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-abeto/15 bg-susu px-5 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-abeto/15 bg-susu px-5 py-4">
           <div>
             <p className="font-mono-tabular text-[10px] font-bold uppercase tracking-widest text-tomate">
               Tongkrongan Hiroo · Reservasi
@@ -172,10 +173,10 @@ export const ReservationFormModal: React.FC<Props> = ({ open, onClose, onSaved }
         </div>
 
         {/* Body */}
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-4 lg:space-y-0 lg:overflow-hidden">
+        <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-2 sm:p-4 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-4 lg:space-y-0 lg:overflow-hidden">
           {/* Kiri: katalog menu */}
           <section
-            className={`${detailStep ? 'hidden lg:flex' : 'flex'} flex-col gap-3 lg:min-h-0 lg:overflow-hidden`}
+            className={`${detailStep ? 'hidden lg:flex' : 'flex'} min-w-0 flex-col gap-3 lg:min-h-0 lg:overflow-hidden`}
           >
             <div className="relative">
               <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-abeto/50" />
@@ -203,7 +204,7 @@ export const ReservationFormModal: React.FC<Props> = ({ open, onClose, onSaved }
               ))}
             </div>
 
-            <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+            <div className="min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
               {loadingMenus && (
                 <p className="py-10 text-center text-sm text-abeto/60">Memuat menu…</p>
               )}
@@ -222,12 +223,12 @@ export const ReservationFormModal: React.FC<Props> = ({ open, onClose, onSaved }
                   return (
                     <article
                       key={menu.id}
-                      className={`hiroo-card flex flex-col justify-between p-3.5 ${
+                      className={`hiroo-card min-w-0 flex flex-col justify-between p-2 sm:p-3.5 ${
                         unavailable ? 'opacity-70' : ''
                       } ${q > 0 ? 'ring-2 ring-abeto' : ''}`}
                     >
                       <div>
-                        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-abeto/25">
+                        <div className="relative aspect-[16/10] lg:aspect-[4/3] overflow-hidden rounded-xl lg:rounded-2xl border border-abeto/25">
                           <MenuArtwork
                             menu={{
                               name: menu.name,
@@ -251,7 +252,7 @@ export const ReservationFormModal: React.FC<Props> = ({ open, onClose, onSaved }
                             </div>
                           ) : null}
                         </div>
-                        <div className="mt-3">
+                        <div className="mt-2 lg:mt-3">
                           <h3 className="text-xs sm:text-sm font-extrabold leading-snug text-abeto">
                             {menu.name}
                           </h3>
@@ -266,7 +267,7 @@ export const ReservationFormModal: React.FC<Props> = ({ open, onClose, onSaved }
                         </div>
                       </div>
 
-                      <div className="mt-3 border-t border-abeto/10 pt-2.5">
+                      <div className="mt-2 lg:mt-3 border-t border-abeto/10 pt-1.5 lg:pt-2.5">
                         {q === 0 ? (
                           <button
                             type="button"
@@ -277,7 +278,7 @@ export const ReservationFormModal: React.FC<Props> = ({ open, onClose, onSaved }
                             {unavailable ? 'Habis' : '+ Tambah'}
                           </button>
                         ) : (
-                          <div className="flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2">
+                          <div className="flex flex-col sm:flex-row items-center justify-between gap-1 sm:gap-2">
                             <div className="inline-flex items-center rounded-full border border-abeto/25 bg-white px-1 py-0.5">
                               <button
                                 type="button"
@@ -475,7 +476,7 @@ export const ReservationFormModal: React.FC<Props> = ({ open, onClose, onSaved }
 
         {/* Layar kecil, langkah pilih menu: tombol keranjang seperti di kasir */}
         {!detailStep && (
-          <div className="border-t border-abeto/15 bg-susu p-3 lg:hidden">
+          <div className="shrink-0 border-t border-abeto/15 bg-susu p-2 sm:p-3 lg:hidden">
             {error && (
               <p
                 role="alert"
@@ -490,14 +491,18 @@ export const ReservationFormModal: React.FC<Props> = ({ open, onClose, onSaved }
                 setError(null);
                 setDetailStep(true);
               }}
-              className="flex w-full items-center justify-between gap-3 rounded-full bg-linear-to-b from-[#2f6b50] to-[#0d2319] px-5 py-3.5 text-sm font-bold text-crema cursor-pointer shadow-lg"
+              aria-label={`Lanjut reservasi, ${totalQty} item, ${formatRupiah(total)}`}
+              className="flex w-full min-w-0 items-center gap-2 rounded-full border border-[#f1e6cf]/70 bg-linear-to-br from-[#2f6b50] via-abeto to-[#0d2319] px-2.5 py-2 text-crema shadow-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tomate"
             >
-              <span className="inline-flex items-center gap-2">
-                <ShoppingBag className="h-4 w-4" />
-                {totalQty === 0 ? 'Keranjang kosong' : `Keranjang (${totalQty} item)`}
+              <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10">
+                <ShoppingCart className="h-5 w-5" aria-hidden="true" />
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-tomate px-1 text-[10px] font-extrabold leading-none text-white">{totalQty > 99 ? '99+' : totalQty}</span>
               </span>
-              <span className="font-mono-tabular text-[#F4A58A]">
-                {totalQty === 0 ? 'Isi data →' : `${formatRupiah(total)} · Lanjut →`}
+              <span className="min-w-0 flex-1 text-left">
+                <span className="block font-mono-tabular text-[13px] min-[380px]:text-sm font-extrabold leading-tight">{formatRupiah(total)}</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-crema px-3 py-2.5 text-xs font-extrabold text-abeto">
+                Lanjut <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
             </button>
           </div>
@@ -505,7 +510,7 @@ export const ReservationFormModal: React.FC<Props> = ({ open, onClose, onSaved }
 
         {/* Footer */}
         <div
-          className={`${detailStep ? 'block' : 'hidden lg:block'} border-t border-abeto/15 bg-susu px-4 py-3 sm:px-5`}
+          className={`${detailStep ? 'block' : 'hidden lg:block'} shrink-0 border-t border-abeto/15 bg-susu px-3 py-3 sm:px-5`}
         >
           {error && (
             <p
@@ -515,7 +520,7 @@ export const ReservationFormModal: React.FC<Props> = ({ open, onClose, onSaved }
               {error}
             </p>
           )}
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[11px] text-abeto/70">Total Reservasi ({totalQty} item)</p>
               <p className="whitespace-nowrap font-mono-tabular text-xl font-extrabold text-abeto">
@@ -542,6 +547,7 @@ export const ReservationFormModal: React.FC<Props> = ({ open, onClose, onSaved }
           </div>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body
   );
 };
