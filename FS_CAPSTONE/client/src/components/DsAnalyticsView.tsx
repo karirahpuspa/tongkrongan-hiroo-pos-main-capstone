@@ -27,7 +27,18 @@ export const DsAnalyticsView: React.FC<Props> = ({
   startDate,
   endDate,
 }) => {
-  const [data, setData] = useState<DsDashboard | null>(null);
+  const [snapshot, setSnapshot] = useState<{
+    startDate: string;
+    endDate: string;
+    data: DsDashboard;
+  } | null>(null);
+
+  // Pertahankan hasil terakhir saat refresh, tetapi jangan tampilkan
+  // data periode lama ketika pengguna mengganti filter tanggal.
+  const data =
+    snapshot && snapshot.startDate === startDate && snapshot.endDate === endDate
+      ? snapshot.data
+      : null;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
@@ -36,11 +47,12 @@ export const DsAnalyticsView: React.FC<Props> = ({
     startDate && endDate && startDate <= endDate
   );
 
-  // Mengambil data langsung dari API DS melalui backend FS.
+  // Mengambil data dari API DS melalui backend FS.
+  // Refresh berkala berjalan di latar belakang tanpa melepas dashboard.
   useEffect(() => {
     let active = true;
+    let inFlight = false;
 
-    setData(null);
     setError('');
 
     if (!validPeriod) {
@@ -48,8 +60,10 @@ export const DsAnalyticsView: React.FC<Props> = ({
       return;
     }
 
-    async function loadAnalytics() {
-      setLoading(true);
+    async function loadAnalytics(showSpinner = false) {
+      if (!active || inFlight) return;
+      inFlight = true;
+      if (showSpinner) setLoading(true);
 
       try {
         const response = await dsApi.dashboard(
@@ -67,7 +81,8 @@ export const DsAnalyticsView: React.FC<Props> = ({
           return;
         }
 
-        setData(response.data);
+        setSnapshot({ startDate, endDate, data: response.data });
+        setError('');
       } catch {
         if (active) {
           setError(
@@ -75,14 +90,23 @@ export const DsAnalyticsView: React.FC<Props> = ({
           );
         }
       } finally {
-        if (active) setLoading(false);
+        inFlight = false;
+        if (active && showSpinner) setLoading(false);
       }
     }
 
-    void loadAnalytics();
+    void loadAnalytics(true);
+
+    const refreshInBackground = () => {
+      if (!document.hidden) void loadAnalytics();
+    };
+    const timer = window.setInterval(refreshInBackground, 20000);
+    window.addEventListener('focus', refreshInBackground);
 
     return () => {
       active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshInBackground);
     };
   }, [startDate, endDate, refresh, validPeriod]);
 
@@ -214,9 +238,9 @@ export const DsAnalyticsView: React.FC<Props> = ({
             <Database className="h-3.5 w-3.5" />
 
             {loading
-              ? 'Menghubungkan...'
+              ? (data ? 'Memperbarui data...' : 'Menghubungkan...')
               : error
-                ? 'Analitik Tidak Tersedia'
+                ? (data ? 'Data Terakhir · Gagal Memperbarui' : 'Analitik Tidak Tersedia')
                 : data
                   ? 'Data Terhubung'
                   : 'Pilih Periode Analisis'}
@@ -265,7 +289,7 @@ export const DsAnalyticsView: React.FC<Props> = ({
       {/* LOADING SKELETON */}
       {/* ========================================== */}
 
-      {loading && validPeriod && (
+      {loading && validPeriod && !data && (
         <div role="status" className="space-y-4">
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -302,10 +326,15 @@ export const DsAnalyticsView: React.FC<Props> = ({
 
           <div className="flex-1">
             <p className="font-bold">
-              Analitik tidak tersedia
+              {data ? 'Pembaruan analitik gagal' : 'Analitik tidak tersedia'}
             </p>
 
             <p className="mt-1 text-xs">{error}</p>
+            {data && (
+              <p className="mt-1 text-xs">
+                Data yang ditampilkan adalah hasil terakhir yang berhasil dimuat untuk periode ini.
+              </p>
+            )}
 
             <button
               type="button"
@@ -322,7 +351,7 @@ export const DsAnalyticsView: React.FC<Props> = ({
       {/* DASHBOARD CONTENT */}
       {/* ========================================== */}
 
-      {data && validPeriod && !loading && !error && (
+      {data && validPeriod && (
         <>
           {!data.has_data && (
             <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
@@ -400,21 +429,19 @@ export const DsAnalyticsView: React.FC<Props> = ({
               </span>
             </div>
 
-            <div className="mt-6 overflow-x-auto">
-
-              <div
-                className="flex h-60 items-end justify-center gap-5 border-b border-abeto/15 pb-2"
-                style={{
-                  minWidth: Math.max(
-                    240,
-                    data.daily.length * 80
-                  ),
-                }}
-              >
+            <div
+              className="mt-6 w-full min-w-0 overflow-x-auto overscroll-x-contain"
+              tabIndex={0}
+              aria-label="Grafik tren penjualan, geser untuk melihat tanggal lainnya"
+            >
+              {/* Lebar konten mengikuti seluruh kolom dan jarak antarkolom.
+                  Jika grafik muat, posisikan di tengah; jika panjang,
+                  semua batang dapat dijangkau melalui scroll horizontal. */}
+              <div className="flex h-60 w-max min-w-full items-end justify-center gap-3 border-b border-abeto/15 px-3 pb-2 sm:gap-4">
                 {data.daily.map((day) => (
                   <div
                     key={day.date}
-                    className="flex h-full w-[100px] shrink-0 flex-col items-center justify-end"
+                    className="flex h-full w-[88px] shrink-0 flex-col items-center justify-end sm:w-[96px]"
                   >
                     <span className="mb-2 whitespace-nowrap text-[9px] font-bold text-abeto">
                       {formatRupiah(day.revenue)}
@@ -424,7 +451,7 @@ export const DsAnalyticsView: React.FC<Props> = ({
                       title={`${day.date}: ${formatRupiah(
                         day.revenue
                       )} | ${day.transactions} transaksi`}
-                      className="w-[65px] rounded-t-lg bg-linear-to-t from-[#234333] to-[#689578] transition-opacity hover:opacity-80"
+                      className="w-[58px] shrink-0 rounded-t-lg bg-linear-to-t from-[#234333] to-[#689578] transition-opacity hover:opacity-80 sm:w-[65px]"
                       style={{
                         height: `${
                           Math.max(
