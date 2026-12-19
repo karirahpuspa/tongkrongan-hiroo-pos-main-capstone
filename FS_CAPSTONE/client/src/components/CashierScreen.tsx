@@ -944,7 +944,7 @@ export const CashierScreen: React.FC<CashierScreenProps> = ({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 min-[340px]:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-4">
               {filteredMenus.map((menu) => {
                 const qty = getCardQty(menu.id);
                 const unavailable = !menu.is_available;
@@ -952,7 +952,7 @@ export const CashierScreen: React.FC<CashierScreenProps> = ({
                 return (
                   <article
                     key={menu.id}
-                    className={`hiroo-card p-3.5 flex flex-col justify-between transition-opacity ${
+                    className={`hiroo-card min-w-0 p-2 sm:p-3.5 flex flex-col justify-between transition-opacity ${
                       unavailable && !availabilityMode ? 'opacity-70' : ''
                     }`}
                   >
@@ -976,10 +976,10 @@ export const CashierScreen: React.FC<CashierScreenProps> = ({
                       </div>
 
                       <div className="mt-3">
-                        <h3 className="text-sm font-extrabold text-abeto leading-snug">
+                        <h3 className="text-xs sm:text-sm font-extrabold text-abeto leading-snug">
                           {menu.name}
                         </h3>
-                        <p className="mt-0.5 font-mono-tabular text-base font-extrabold text-tomate">
+                        <p className="mt-0.5 font-mono-tabular text-sm sm:text-base font-extrabold text-tomate">
                           {formatRupiah(menu.price)}
                         </p>
                         <p className="mt-1 text-[11px] text-abeto/70 truncate">
@@ -1007,8 +1007,8 @@ export const CashierScreen: React.FC<CashierScreenProps> = ({
                             : 'Status: Habis (Klik jika Tersedia)'}
                         </button>
                       ) : (
-                        <div className="flex items-center gap-2">
-                          <div className="inline-flex items-center rounded-full border border-abeto/25 bg-white px-1 py-0.5">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 sm:gap-2">
+                          <div className="inline-flex self-center items-center rounded-full border border-abeto/25 bg-white px-1 py-0.5">
                             <button
                               type="button"
                               disabled={unavailable}
